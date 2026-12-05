@@ -20,6 +20,8 @@ website:
         href: Simulation.qmd
       - text: Ethics Dilemma
         href: ds.ecienc.qmd
+      - text: SQL Project
+        href: SQL.qmd
 
 
 
