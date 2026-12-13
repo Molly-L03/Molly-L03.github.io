@@ -1,0 +1,167 @@
+---
+title: "SQL Project"
+description: ""
+  
+author: Molly Liao
+date: December 4, 2026
+format:
+  html:
+    code-fold: true
+    source: true
+    code-overflow: wrap
+execute: 
+  warning: false
+  message: false
+---
+
+```{r}
+library(ggplot2)
+library(tidyverse)
+```
+
+In this project, I will use SQL to query a database based on the Stanford Open Policing Project, published in Pierson et al. (2020). There are 88 tables of traffic stops including city PD and highway patrol traffic incidents; each table represents a city from 42 of the states in the US. 
+
+I am curious whether traffic stop search rates differ by time of day and driver race in San Diego, San Jose, and San Francisco. I use data from 2014 only, so that all three cities cover the same year. First, I compare the number of stops and the share with a search across six 4-hour periods. Then I compare search rates by driver race.
+
+To start off, we will connect to the remote database:
+```{r}
+
+Sys.setenv(MARIADB_TLS_DISABLE_PEER_VERIFICATION = 1)
+
+con_traffic <- DBI::dbConnect(
+
+  RMariaDB::MariaDB(),
+
+  dbname = "traffic",
+
+  host = Sys.getenv("TRAFFIC_HOST"),
+
+  user = Sys.getenv("TRAFFIC_USER"),
+
+  password = Sys.getenv("TRAFFIC_PWD")
+
+)
+
+```
+
+The table below shows the first few rows of the original data of San Diego, CA, to give ourselves a better idea of what the remote table looks like.   
+```{sql}
+--| connection: con_traffic
+
+SELECT * 
+FROM ca_san_diego_2020_04_01
+LIMIT 0, 3; 
+```
+
+I use SQL to divide the day into six 4-hour periods and count the stops with and without a search in each one.  
+
+- Early Morning: 4 AM - 8 AM
+- Morning: 8 AM - 12 PM
+- Afternoon: 12 PM - 4 PM
+- Evening: 4 PM - 8 PM
+- Night: 8 PM - 12 AM
+- Late Night: 12 AM - 4 AM
+
+```{sql}
+--| connection: con_traffic
+--| output.var: "stops_by_time"
+
+SELECT
+    city,
+    CASE
+        WHEN time >= '04:00:00' AND time < '08:00:00' THEN 'Early Morning'
+        WHEN time >= '08:00:00' AND time < '12:00:00' THEN 'Morning'
+        WHEN time >= '12:00:00' AND time < '16:00:00' THEN 'Afternoon'
+        WHEN time >= '16:00:00' AND time < '20:00:00' THEN 'Evening'
+        WHEN time >= '20:00:00' THEN 'Night'
+        ELSE 'Late Night'
+    END AS time_period,
+    CASE WHEN search_conducted = 1 THEN 'Searched' ELSE 'Not searched' END AS search_status,
+    COUNT(*) AS num_stops
+FROM (
+    SELECT 'San Diego' AS city, date, time, search_conducted FROM ca_san_diego_2020_04_01
+    UNION ALL
+    SELECT 'San Jose' AS city, date,time, search_conducted FROM ca_san_jose_2020_04_01
+    UNION ALL
+    SELECT 'San Francisco' AS city, date, time, search_conducted FROM ca_san_francisco_2020_04_01
+) AS all_stops
+WHERE (date BETWEEN '2014-01-01' and '2014-12-31') AND time IS NOT NULL AND search_conducted IS NOT NULL
+GROUP BY city, time_period, search_status;
+```
+
+```{r}
+#relevel the time periods so it can be organize based on time, not alphabatic order
+time_levels <- c("Early Morning", "Morning", "Afternoon", "Evening", "Night", "Late Night")
+
+ggplot(stops_by_time, aes(x = time_period, y = num_stops)) +
+  geom_col() +
+  facet_wrap(~ city) +
+  scale_x_discrete(limits = time_levels) +
+  scale_y_continuous(labels = scales::comma) + #show 100,000 instead of 1e+05 on the y-axis
+  labs(
+    title = "Number of stops by time period and city",
+    x = "Time period",
+    y = "Number of stops"
+  ) +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1)
+  )
+```
+
+This first chart shows the number of stops in each 4-hour period in 2014. San Diego has the most stops in every period and San Jose has the fewest. San Diego's stops peak in the morning, at about 36,000, while San Francisco and San Jose peak at night. Early morning has the least stops in all three cities.
+
+
+```{r}
+ggplot(stops_by_time, aes(x = time_period, y = num_stops, fill = search_status)) +
+  geom_col(position = "fill") +
+  facet_wrap(~ city) +
+  scale_x_discrete(limits = time_levels) +
+  scale_y_continuous(labels = scales::percent) +
+  labs(title = "Percentage of traffic stops with a search, by time period and city",
+       x = "Time period", y = "Percent of stops", fill = "Search status") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+The second chart shows the share of stops that led to a search in each period. San Jose's search rates, about 20% to 40%, are much higher than those in San Diego and San Francisco, which stay below 10%. In all three cities, late night has the highest search rate. Rates are generally higher from evening through late night than earlier in the day.
+
+```{sql}
+--| connection: con_traffic
+--| output.var: "stops_by_race"
+
+SELECT
+    city,
+    CASE WHEN search_conducted = 1 THEN 'Searched' ELSE 'Not searched' END AS search_status,
+    COUNT(*) AS num_stops,
+    subject_race AS race
+FROM (
+    SELECT 'San Diego' AS city, date, subject_race, search_conducted FROM ca_san_diego_2020_04_01
+    UNION ALL
+    SELECT 'San Jose' AS city, date, subject_race, search_conducted FROM ca_san_jose_2020_04_01
+    UNION ALL
+    SELECT 'San Francisco' AS city, date, subject_race, search_conducted FROM ca_san_francisco_2020_04_01
+) AS all_stops
+WHERE (date BETWEEN '2014-01-01' and '2014-12-31') AND subject_race IS NOT NULL AND search_conducted IS NOT NULL
+GROUP BY city, race, search_status;
+```
+
+```{r}
+ggplot(stops_by_race, aes(x = race, y = num_stops, fill = search_status)) +
+  geom_col(position = "fill") +
+  facet_wrap(~ city) +
+  scale_y_continuous(labels = scales::percent) +
+  labs(title = "Percentage of traffic stops with a search, by race and city",
+       x = "Race", y = "Percent of stops", fill = "Search status") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+This chart compares search rates by driver race. Black drivers were searched at about 10% of stops in San Diego and 15% in San Francisco, compared with about 3% and 2% for white drivers. In San Jose, Hispanic and Black drivers had the highest rates, about 39% and 38%, compared with 30% for white drivers. Excluding "Other" race, Asian/ Pacific Islanders have the lowest rate in all three cities. This may suggest underlying racial bias, but further analysis is needed, such as the composition of populationthe, reasons for stops and search are more prominant in certain race.
+
+
+In general, I used SQL to combine 2014 traffic stop records from three California cities and count searches by time period and driver race. Search rates were highest late at night, and Black and Hispanic drivers were searched more often than white drivers in all three cities. These differences do not by themselves prove discrimination, since I did not account for why drivers were stopped or searched. Differences between cities could also reflect different policing or recording practices.
+
+
+
+Reference: 
+
+Pierson, E., Simoiu, C., Overgoor, J., et al. (2020). A large-scale analysis of racial disparities in police stops across the United States. Nature Human Behaviour, 4, 736–745. https://doi.org/10.1038/s41562-020-0858-1
+
