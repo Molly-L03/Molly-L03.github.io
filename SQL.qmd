@@ -53,6 +53,30 @@ FROM ca_san_diego_2020_04_01
 LIMIT 0, 3; 
 ```
 
+```{sql}
+--| connection: con_traffic
+SELECT reason_for_stop, COUNT(*) AS n
+FROM ca_san_diego_2020_04_01
+GROUP BY reason_for_stop
+ORDER BY n DESC;
+```
+
+```{sql}
+--| connection: con_traffic
+SELECT reason_for_stop, COUNT(*) AS n
+FROM ca_san_jose_2020_04_01
+GROUP BY reason_for_stop
+ORDER BY n DESC;
+```
+
+```{sql}
+--| connection: con_traffic
+SELECT reason_for_stop, COUNT(*) AS n
+FROM ca_san_francisco_2020_04_01
+GROUP BY reason_for_stop
+ORDER BY n DESC;
+```
+
 I use SQL to divide the day into six 4-hour periods and count the stops with and without a search in each one.  
 
 - Early Morning: 4 AM - 8 AM

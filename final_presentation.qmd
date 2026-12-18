@@ -29,21 +29,24 @@ con_traffic <- DBI::dbConnect(
 
 
 ## Agenda
-1. Motivations & RQ
-2. Preparing the simulation
-3. Building the simulation
+1. RQ
+2. Search by time
+3. Search by race
 4. Findings & Future Exploration
 
 
 
-## The question {.smaller}
+## Research question {.smaller}
 
-**Do traffic stop search rates differ by time of day and driver race?**
+**Do traffic stop search rates differ by time of day and driver race in the three Californian cities?**
 
 - Data: Stanford Open Policing Project (Pierson et al., 2020)
 - I used **San Diego, San Jose, and San Francisco**, **2014 only**
 - Tool: **SQL** queried from a remote database, then plotted in R
 
+**My hypothesis**
+- The later the day (time) the higher the search rate
+- People of color will have higher rates of being searched 
 
 ## Can we compare these cities? {.smaller}
 
@@ -57,7 +60,7 @@ con_traffic <- DBI::dbConnect(
 - Cities have different populations, so I compare the **percent of stops with a search**, not raw counts
 
 
-## Time of day: the SQL {.smaller}
+## Time of day: SQL {.smaller}
 
 ```{sql}
 --| connection: con_traffic
@@ -99,7 +102,7 @@ GROUP BY city, time_period, search_status;
 time_levels <- c("Early Morning", "Morning", "Afternoon", "Evening", "Night", "Late Night")
 
 p_time <- ggplot(stops_by_time, aes(x = time_period, y = num_stops, fill = search_status)) +
-  geom_col(position = "fill") +                 # bars show shares that add to 100%
+  geom_col(position = "fill") +     # bars show shares that add to 100%
   facet_wrap(~ city) +
   scale_x_discrete(limits = time_levels) +
   scale_y_continuous(labels = scales::percent) +
@@ -108,7 +111,7 @@ p_time <- ggplot(stops_by_time, aes(x = time_period, y = num_stops, fill = searc
   theme(axis.text.x = element_text(angle = 45, hjust = 1))
 ```
 
-## Search Rate by Time: the result
+## Search Rate by time: result
 
 ```{r}
 #| fig-width: 10
@@ -117,11 +120,9 @@ p_time <- ggplot(stops_by_time, aes(x = time_period, y = num_stops, fill = searc
 p_time
 ```
 
-::: notes
-(~60 sec) Takeaways: late night is highest in all three cities; San Jose is 20-40% while the other two stay under 10%.
-:::
 
-## Search Rate by Time: the SQL {.smaller}
+
+## Search Rate by Race: SQL {.smaller}
 
 ```{sql}
 --| connection: con_traffic
@@ -144,7 +145,7 @@ WHERE (date BETWEEN '2014-01-01' AND '2014-12-31')
 GROUP BY city, race, search_status;
 ```
 
-## Search rate by Race: the R code {.smaller}
+## Search rate by Race: R code {.smaller}
 
 ```{r}
 #| echo: true
@@ -158,7 +159,7 @@ p_race <- ggplot(stops_by_race, aes(x = race, y = num_stops, fill = search_statu
   theme(axis.text.x = element_text(angle = 45, hjust = 1))
 ```
 
-## Search rate by Race: the result
+## Search rate by Race: result
 
 ```{r}
 #| fig-width: 10
@@ -167,45 +168,21 @@ p_race <- ggplot(stops_by_race, aes(x = race, y = num_stops, fill = search_statu
 p_race
 ```
 
-::: notes
-(~60 sec) Black drivers: about 10% in San Diego and 15% in San Francisco vs. about 3% and 2% for white drivers. San Jose: Hispanic about 39%, Black about 38%, white about 30%.
-:::
 
-## Going further: regular expressions {.smaller}
-
-`reason_for_stop` is free text, so I used SQL's `REGEXP` to group it into categories:
-
-```{sql}
---| echo: true
---| eval: false
-CASE
-  WHEN reason_for_stop REGEXP 'speed|mph|slow'   THEN 'Speeding'
-  WHEN reason_for_stop REGEXP 'equip|lamp|tail'  THEN 'Equipment'
-  WHEN reason_for_stop REGEXP 'regist|plate|tag' THEN 'Registration / license'
-  ELSE 'Other'
-END AS reason_group
-```
-
-- `|` means "or"; the first matching pattern wins, so order matters
-- `REGEXP_REPLACE()` cleaned punctuation and extra spaces first
-- *(Add one sentence on what the reason-for-stop chart showed.)*
-
-
-::: notes
-(~60 sec) Black drivers: ~10% in San Diego and ~15% in San Francisco vs. ~3% and ~2% for white drivers. San Jose: Hispanic ~39%, Black ~38%, white ~30%.
-:::
-
-
-::: notes
-(~60 sec) This is the extra-credit part. Explain what you learned, and that it addresses a limitation: stops differ in why they happen.
-:::
-
-## What I take from this {.smaller}
-
+## Findings
 - Search rates are highest **late at night** in all three cities
 - **Black and Hispanic** drivers were searched more often than white drivers
-- These gaps do **not** prove discrimination: I did not account for why drivers were stopped or searched, or population makeup
-- Cities may also differ in policing and recording practices
+- San Jose has the highest search rate between the three cities
+- Cities may differ in policing and recording practices 
+- These gaps do **not** prove discrimination: I did not account for why drivers were stopped or searched, or population makeup --> future exploration
+
+
+
+## Moving Forward: regular expressions on reason for stops {.smaller}
+
+Extra credit: `reason_for_stop` is different in three cities, so I will be using SQL's `REGEXP` to group it into categories:
+
+
 
 **Reference:** 
 
