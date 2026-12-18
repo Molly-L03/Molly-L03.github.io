@@ -115,9 +115,7 @@ GROUP BY city, time_period, search_status;
 
 
 ```{r}
-#| echo: false
-#| fig-width: 9
-#| fig-height: 5
+#| echo: true
 #| fig-alt: "Stacked bar chart of the percent of traffic stops with and without a search across six time periods, in three cities. Late night has the highest search rate in every city, and San Jose's rates are much higher than the others."
 
 time_levels <- c("Early Morning", "Morning", "Afternoon", "Evening", "Night", "Late Night")
