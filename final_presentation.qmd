@@ -34,12 +34,23 @@ con_traffic <- DBI::dbConnect(
 3. Building the simulation
 4. Findings & Future Exploration
 
+## Possible outcomes
+
+| Result            | Possible scenarios                                        |
+|-------------------|--------------------------------------------------------|
+| Player wins   | Dealer busts, or player's total is higher (no busts)   |
+| Dealer wins   | Player busts, or dealer's total is higher (no busts)   |
+| Tie (Push)    | Both have the same total (no busts)                    |
+
+: {tbl-colwidths="[25,75]"}
+: {.striped .hover}
+
 ## The question {.smaller}
 
 **Do traffic stop search rates differ by time of day and driver race?**
 
 - Data: Stanford Open Policing Project (Pierson et al., 2020)
-- 88 tables of stops across 42 states; I used **San Diego, San Jose, and San Francisco**
+- 88 tables, each table represents a city or a state highway patrol; I used **San Diego, San Jose, and San Francisco**
 - Only **2014**, so all three cities cover the same year
 - Tool: **SQL** queried straight from a remote database, then plotted in R
 
@@ -66,7 +77,7 @@ FROM (SELECT 'San Diego' AS city, time FROM ca_san_diego_2020_04_01
 GROUP BY city, time_period;
 ```
 
-- `UNION ALL` stacks three tables; `CASE WHEN` builds six 4-hour periods
+- `CASE WHEN` builds six 4-hour periods; `UNION ALL` stacks three tables 
 - `GROUP BY` + `COUNT(*)` does the counting inside the database
 
 ::: notes
@@ -101,8 +112,14 @@ WHERE (date BETWEEN '2014-01-01' AND '2014-12-31') AND time IS NOT NULL AND sear
 GROUP BY city, time_period, search_status;
 ```
 
+
+
 ```{r}
+#| echo: false
+#| fig-width: 9
+#| fig-height: 5
 #| fig-alt: "Stacked bar chart of the percent of traffic stops with and without a search across six time periods, in three cities. Late night has the highest search rate in every city, and San Jose's rates are much higher than the others."
+
 time_levels <- c("Early Morning", "Morning", "Afternoon", "Evening", "Night", "Late Night")
 
 ggplot(stops_by_time, aes(x = time_period, y = num_stops, fill = search_status)) +
@@ -139,6 +156,8 @@ FROM (
 WHERE (date BETWEEN '2014-01-01' AND '2014-12-31') AND subject_race IS NOT NULL AND search_conducted IS NOT NULL
 GROUP BY city, race, search_status;
 ```
+
+
 
 ```{r}
 #| fig-alt: "Stacked bar chart of the percent of traffic stops with a search, by driver race, in three cities. Black and Hispanic drivers have higher search rates than white drivers in all three cities."

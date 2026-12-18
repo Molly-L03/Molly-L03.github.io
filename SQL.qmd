@@ -165,3 +165,4 @@ Reference:
 
 Pierson, E., Simoiu, C., Overgoor, J., et al. (2020). A large-scale analysis of racial disparities in police stops across the United States. Nature Human Behaviour, 4, 736–745. https://doi.org/10.1038/s41562-020-0858-1
 
+Stanford Open Policing Project. (2020). Standardized traffic stop data: San Diego, San Francisco, and San Jose, California [Data set]. Stanford Computational Policy Lab. https://openpolicing.stanford.edu/data/ (December 18, 2026)
