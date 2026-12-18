@@ -95,7 +95,7 @@
     "href": "final_presentation.html#the-question",
     "title": "Who Gets Searched? Traffic Stops in Three California Cities",
     "section": "The question",
-    "text": "The question\nDo traffic stop search rates differ by time of day and driver race?\n\nData: Stanford Open Policing Project (Pierson et al., 2020)\n88 tables, each table represents a city or a state highway patrol; I used San Diego, San Jose, and San Francisco\nOnly 2014, so all three cities cover the same year\nTool: SQL queried straight from a remote database, then plotted in R\n\n\n(~30 sec) Say why you care: searches are a use of police power, so it matters who gets searched and when."
+    "text": "The question\nDo traffic stop search rates differ by time of day and driver race?\n\nData: Stanford Open Policing Project (Pierson et al., 2020)\nI used San Diego, San Jose, and San Francisco, 2014 only\nTool: SQL queried from a remote database, then plotted in R"
   },
   {
     "objectID": "final_presentation.html#wrangling-in-sql",
@@ -109,7 +109,7 @@
     "href": "final_presentation.html#search-rates-by-time-of-day",
     "title": "Who Gets Searched? Traffic Stops in Three California Cities",
     "section": "Search rates by time of day",
-    "text": "Search rates by time of day\n\nSELECT\n    city,\n    CASE\n        WHEN time &gt;= '04:00:00' AND time &lt; '08:00:00' THEN 'Early Morning'\n        WHEN time &gt;= '08:00:00' AND time &lt; '12:00:00' THEN 'Morning'\n        WHEN time &gt;= '12:00:00' AND time &lt; '16:00:00' THEN 'Afternoon'\n        WHEN time &gt;= '16:00:00' AND time &lt; '20:00:00' THEN 'Evening'\n        WHEN time &gt;= '20:00:00' THEN 'Night'\n        ELSE 'Late Night'\n    END AS time_period,\n    CASE WHEN search_conducted = 1 THEN 'Searched' ELSE 'Not searched' END AS search_status,\n    COUNT(*) AS num_stops\nFROM (\n    SELECT 'San Diego' AS city, date, time, search_conducted FROM ca_san_diego_2020_04_01\n    UNION ALL\n    SELECT 'San Jose' AS city, date, time, search_conducted FROM ca_san_jose_2020_04_01\n    UNION ALL\n    SELECT 'San Francisco' AS city, date, time, search_conducted FROM ca_san_francisco_2020_04_01\n) AS all_stops\nWHERE (date BETWEEN '2014-01-01' AND '2014-12-31') AND time IS NOT NULL AND search_conducted IS NOT NULL\nGROUP BY city, time_period, search_status;\n\n\ntime_levels &lt;- c(\"Early Morning\", \"Morning\", \"Afternoon\", \"Evening\", \"Night\", \"Late Night\")\n\nggplot(stops_by_time, aes(x = time_period, y = num_stops, fill = search_status)) +\n  geom_col(position = \"fill\") +\n  facet_wrap(~ city) +\n  scale_x_discrete(limits = time_levels) +\n  scale_y_continuous(labels = scales::percent) +\n  labs(title = \"Share of stops with a search, by time of day\",\n       x = \"Time period\", y = \"Percent of stops\", fill = \"Search status\") +\n  theme(axis.text.x = element_text(angle = 45, hjust = 1))\n\n\n\n(~60 sec) Takeaways: late night is highest in all three cities; San Jose is 20-40% while the other two stay under 10%."
+    "text": "Search rates by time of day\n\nSELECT\n    city,\n    CASE\n        WHEN time &gt;= '04:00:00' AND time &lt; '08:00:00' THEN 'Early Morning'\n        WHEN time &gt;= '08:00:00' AND time &lt; '12:00:00' THEN 'Morning'\n        WHEN time &gt;= '12:00:00' AND time &lt; '16:00:00' THEN 'Afternoon'\n        WHEN time &gt;= '16:00:00' AND time &lt; '20:00:00' THEN 'Evening'\n        WHEN time &gt;= '20:00:00' THEN 'Night'\n        ELSE 'Late Night'\n    END AS time_period,\n    CASE WHEN search_conducted = 1 THEN 'Searched' ELSE 'Not searched' END AS search_status,\n    COUNT(*) AS num_stops\nFROM (\n    SELECT 'San Diego' AS city, date, time, search_conducted FROM ca_san_diego_2020_04_01\n    UNION ALL\n    SELECT 'San Jose' AS city, date, time, search_conducted FROM ca_san_jose_2020_04_01\n    UNION ALL\n    SELECT 'San Francisco' AS city, date, time, search_conducted FROM ca_san_francisco_2020_04_01\n) AS all_stops\nWHERE (date BETWEEN '2014-01-01' AND '2014-12-31') AND time IS NOT NULL AND search_conducted IS NOT NULL\nGROUP BY city, time_period, search_status;\n\n\n\n(~60 sec) Takeaways: late night is highest in all three cities; San Jose is 20-40% while the other two stay under 10%."
   },
   {
     "objectID": "final_presentation.html#search-rates-by-driver-race",
@@ -123,14 +123,14 @@
     "href": "final_presentation.html#going-further-regular-expressions",
     "title": "Who Gets Searched? Traffic Stops in Three California Cities",
     "section": "Going further: regular expressions",
-    "text": "Going further: regular expressions\nreason_for_stop is free text, so I used SQL’s REGEXP to group it into categories:\n\nCASE\n  WHEN reason_for_stop REGEXP 'speed|mph|slow'  THEN 'Speeding'\n  WHEN reason_for_stop REGEXP 'equip|lamp|tail' THEN 'Equipment'\n  WHEN reason_for_stop REGEXP 'regist|plate|tag' THEN 'Registration / license'\n  ELSE 'Other'\nEND AS reason_group\n\n\n| means “or”; the first matching pattern wins, so order matters\nREGEXP_REPLACE() cleaned punctuation and extra spaces first\n(Add one sentence on what the reason-for-stop chart showed.)\n\n\n(~60 sec) This is the extra-credit part. Explain what you learned, and that it addresses a limitation: stops differ in why they happen."
+    "text": "Going further: regular expressions\nreason_for_stop is free text, so I used SQL’s REGEXP to group it into categories:\n\nCASE\n  WHEN reason_for_stop REGEXP 'speed|mph|slow'   THEN 'Speeding'\n  WHEN reason_for_stop REGEXP 'equip|lamp|tail'  THEN 'Equipment'\n  WHEN reason_for_stop REGEXP 'regist|plate|tag' THEN 'Registration / license'\n  ELSE 'Other'\nEND AS reason_group\n\n\n| means “or”; the first matching pattern wins, so order matters\nREGEXP_REPLACE() cleaned punctuation and extra spaces first\n(Add one sentence on what the reason-for-stop chart showed.)\n\n\n(~60 sec) Black drivers: ~10% in San Diego and ~15% in San Francisco vs. ~3% and ~2% for white drivers. San Jose: Hispanic ~39%, Black ~38%, white ~30%.\n\n\n(~60 sec) This is the extra-credit part. Explain what you learned, and that it addresses a limitation: stops differ in why they happen."
   },
   {
     "objectID": "final_presentation.html#what-i-take-from-this",
     "href": "final_presentation.html#what-i-take-from-this",
     "title": "Who Gets Searched? Traffic Stops in Three California Cities",
     "section": "What I take from this",
-    "text": "What I take from this\n\nSearch rates are highest late at night in all three cities\nBlack and Hispanic drivers were searched more often than white drivers\nThese gaps do not prove discrimination: I did not account for why drivers were stopped or searched, or population makeup\nCities may also differ in policing and recording practices\n\nReference: Pierson, E., Simoiu, C., Overgoor, J., et al. (2020). A large-scale analysis of racial disparities in police stops across the United States. Nature Human Behaviour, 4, 736-745. https://doi.org/10.1038/s41562-020-0858-1\n\n(~30 sec) End on the caveat, then offer questions."
+    "text": "What I take from this\n\nSearch rates are highest late at night in all three cities\nBlack and Hispanic drivers were searched more often than white drivers\nThese gaps do not prove discrimination: I did not account for why drivers were stopped or searched, or population makeup\nCities may also differ in policing and recording practices\n\nReference:\nPierson, E., Simoiu, C., Overgoor, J., et al. (2020). A large-scale analysis of racial disparities in police stops across the United States. Nature Human Behaviour, 4, 736-745. https://doi.org/10.1038/s41562-020-0858-1\nStanford Open Policing Project. (2020). Standardized traffic stop data: San Diego, San Francisco, and San Jose, California [Data set]. Stanford Computational Policy Lab. https://openpolicing.stanford.edu/data/ (December 18, 2026)"
   },
   {
     "objectID": "final_presentation.html#possible-outcomes",
@@ -138,5 +138,61 @@
     "title": "Who Gets Searched? Traffic Stops in Three California Cities",
     "section": "Possible outcomes",
     "text": "Possible outcomes\n\n\n\n\n\n\n\nResult\nPossible scenarios\n\n\n\n\nPlayer wins\nDealer busts, or player’s total is higher (no busts)\n\n\nDealer wins\nPlayer busts, or dealer’s total is higher (no busts)\n\n\nTie (Push)\nBoth have the same total (no busts)"
+  },
+  {
+    "objectID": "final_presentation.html#can-we-compare-these-cities",
+    "href": "final_presentation.html#can-we-compare-these-cities",
+    "title": "Who Gets Searched? Traffic Stops in Three California Cities",
+    "section": "Can we compare these cities?",
+    "text": "Can we compare these cities?\n\n\n\nCity\nFull date range in the data\n\n\n\n\nSan Diego\n2014-01-01 to 2017-03-31\n\n\nSan Jose\n2013-09-01 to 2018-03-31\n\n\nSan Francisco\n2007-01-01 to 2016-06-30\n\n\n\n\nThe full ranges differ, so I kept 2014 only, a complete year in all three cities\nCities have different populations, so I compare the percent of stops with a search, not raw counts"
+  },
+  {
+    "objectID": "final_presentation.html#time-of-day-the-sql",
+    "href": "final_presentation.html#time-of-day-the-sql",
+    "title": "Who Gets Searched? Traffic Stops in Three California Cities",
+    "section": "Time of day: the SQL",
+    "text": "Time of day: the SQL\n\nSELECT\n    city,\n    CASE\n        WHEN time &gt;= '04:00:00' AND time &lt; '08:00:00' THEN 'Early Morning'\n        WHEN time &gt;= '08:00:00' AND time &lt; '12:00:00' THEN 'Morning'\n        WHEN time &gt;= '12:00:00' AND time &lt; '16:00:00' THEN 'Afternoon'\n        WHEN time &gt;= '16:00:00' AND time &lt; '20:00:00' THEN 'Evening'\n        WHEN time &gt;= '20:00:00' THEN 'Night'\n        ELSE 'Late Night'\n    END AS time_period,\n    CASE WHEN search_conducted = 1 THEN 'Searched' ELSE 'Not searched' END AS search_status,\n    COUNT(*) AS num_stops\nFROM (\n    SELECT 'San Diego' AS city, date, time, search_conducted FROM ca_san_diego_2020_04_01\n    UNION ALL\n    SELECT 'San Jose' AS city, date, time, search_conducted FROM ca_san_jose_2020_04_01\n    UNION ALL\n    SELECT 'San Francisco' AS city, date, time, search_conducted FROM ca_san_francisco_2020_04_01\n) AS all_stops\nWHERE (date BETWEEN '2014-01-01' AND '2014-12-31')\n  AND time IS NOT NULL AND search_conducted IS NOT NULL\nGROUP BY city, time_period, search_status;\n\n\nCASE WHEN builds six 4-hour periods; UNION ALL stacks three tables"
+  },
+  {
+    "objectID": "final_presentation.html#search-rates-by-time-of-day-r-code",
+    "href": "final_presentation.html#search-rates-by-time-of-day-r-code",
+    "title": "Who Gets Searched? Traffic Stops in Three California Cities",
+    "section": "Search rates by time of day (R code)",
+    "text": "Search rates by time of day (R code)\n\n# Put the periods in clock order instead of alphabetical order\ntime_levels &lt;- c(\"Early Morning\", \"Morning\", \"Afternoon\", \"Evening\", \"Night\", \"Late Night\")\n\np_time &lt;- ggplot(stops_by_time, aes(x = time_period, y = num_stops, fill = search_status)) +\n  geom_col(position = \"fill\") +                 # bars show shares that add to 100%\n  facet_wrap(~ city) +\n  scale_x_discrete(limits = time_levels) +\n  scale_y_continuous(labels = scales::percent) +\n  labs(title = \"Share of stops with a search, by time of day\",\n       x = \"Time period\", y = \"Percent of stops\", fill = \"Search status\") +\n  theme(axis.text.x = element_text(angle = 45, hjust = 1))"
+  },
+  {
+    "objectID": "final_presentation.html#search-rate-by-time-the-result",
+    "href": "final_presentation.html#search-rate-by-time-the-result",
+    "title": "Who Gets Searched? Traffic Stops in Three California Cities",
+    "section": "Search Rate by Time: the result",
+    "text": "Search Rate by Time: the result\n\np_time\n\n\n\n(~60 sec) Takeaways: late night is highest in all three cities; San Jose is 20-40% while the other two stay under 10%."
+  },
+  {
+    "objectID": "final_presentation.html#search-rate-by-time-the-sql",
+    "href": "final_presentation.html#search-rate-by-time-the-sql",
+    "title": "Who Gets Searched? Traffic Stops in Three California Cities",
+    "section": "Search Rate by Time: the SQL",
+    "text": "Search Rate by Time: the SQL\n\nSELECT\n    city,\n    CASE WHEN search_conducted = 1 THEN 'Searched' ELSE 'Not searched' END AS search_status,\n    COUNT(*) AS num_stops,\n    subject_race AS race\nFROM (\n    SELECT 'San Diego' AS city, date, subject_race, search_conducted FROM ca_san_diego_2020_04_01\n    UNION ALL\n    SELECT 'San Jose' AS city, date, subject_race, search_conducted FROM ca_san_jose_2020_04_01\n    UNION ALL\n    SELECT 'San Francisco' AS city, date, subject_race, search_conducted FROM ca_san_francisco_2020_04_01\n) AS all_stops\nWHERE (date BETWEEN '2014-01-01' AND '2014-12-31')\n  AND subject_race IS NOT NULL AND search_conducted IS NOT NULL\nGROUP BY city, race, search_status;"
+  },
+  {
+    "objectID": "final_presentation.html#search-rate-by-race-the-r-code",
+    "href": "final_presentation.html#search-rate-by-race-the-r-code",
+    "title": "Who Gets Searched? Traffic Stops in Three California Cities",
+    "section": "Search rate by Race: the R code",
+    "text": "Search rate by Race: the R code\n\np_race &lt;- ggplot(stops_by_race, aes(x = race, y = num_stops, fill = search_status)) +\n  geom_col(position = \"fill\") +\n  facet_wrap(~ city) +\n  scale_y_continuous(labels = scales::percent) +\n  labs(title = \"Share of stops with a search, by driver race\",\n       x = \"Race\", y = \"Percent of stops\", fill = \"Search status\") +\n  theme(axis.text.x = element_text(angle = 45, hjust = 1))"
+  },
+  {
+    "objectID": "final_presentation.html#search-rate-by-race-the-result",
+    "href": "final_presentation.html#search-rate-by-race-the-result",
+    "title": "Who Gets Searched? Traffic Stops in Three California Cities",
+    "section": "Search rate by Race: the result",
+    "text": "Search rate by Race: the result\n\np_race\n\n\n\n(~60 sec) Black drivers: about 10% in San Diego and 15% in San Francisco vs. about 3% and 2% for white drivers. San Jose: Hispanic about 39%, Black about 38%, white about 30%."
+  },
+  {
+    "objectID": "final_presentation.html#thank-you",
+    "href": "final_presentation.html#thank-you",
+    "title": "Who Gets Searched? Traffic Stops in Three California Cities",
+    "section": "Thank you",
+    "text": "Thank you"
   }
 ]
