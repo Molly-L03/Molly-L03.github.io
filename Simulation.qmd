@@ -15,7 +15,14 @@ execute:
 ---
 **Credit:** 
 
-Laksika Tharmalingam created this dataset and is available on [Kaggle](https://www.kaggle.com/datasets/uom190346a/sleep-health-and-lifestyle-dataset?resource=download), where I downloaded the CSV file. 
+The Sleep Health and Lifestyle Dataset was synthesized by Laksika Tharmalingam. She made it available on [Kaggle](https://www.kaggle.com/datasets/uom190346a/sleep-health-and-lifestyle-dataset?resource=download), where I downloaded the CSV file. 
+
+
+
+**Acknolwdgement:**
+
+
+This is not real data collected from individuals; I still chose to run the simulation on this dataset because I really want to work with a health-related project, but I thought data related to such personal information should be kept private.
 
 **Dataset Overview:**
 
@@ -27,7 +34,7 @@ In this permutation test, I will use columns:
 
 - Physical Activity Level (minutes/day): The number of minutes the person engages in physical activity daily.
 
-**Question of interest:** 
+**Question of Interest:** 
 
 This semester, I started to work out more frequently and I found myself having a better mood and more energy whenever I hit the gym. Therefore, I want to explore whether people who do more physical activity have lower stress levels. In this test, we will first split up the dataset into high- or low-physical-activity groups. Then we will compare the average stress level of the two groups and use a permutation test to ask whether a difference that large could plausibly arise by chance if physical activity and stress were unrelated. We do this by repeatedly shuffling the stress scores across people, recording the difference in group averages each time, and checking where our observed difference falls in that distribution of shuffled differences. 
 
@@ -45,7 +52,7 @@ health |>
     summarize(avg_exercise = mean(`Physical Activity Level`, na.rm = TRUE), med_exercise = median(`Physical Activity Level`))
 ```
 
-Based on the median and average minutes of physical activity, we will use 60 as a cutoff:
+Based on the median and average minutes of physical activity, I used 60 as a cutoff:
 
 - Equal or more than 60 minutes will be the "more" group.
 
@@ -139,3 +146,7 @@ perm_stats |>
 Because this is well below the threshold (p < 0.05), we reject the null hypothesis. The data provide strong evidence that people in the more-exercise group have lower average stress than those in the less-exercise group, which is consistent with our alternative hypothesis. This matches the histogram above, where the observed difference falls far outside the range of differences produced by chance.
 
 One thing to keep in mind is that, physical activity is just one of the factors that could contribute to stress level specifically in this dataset. There could be other factors such as sleep duration, nutrition, occupation, etc., affect stress levels.
+
+**Reference:** 
+
+Tharmalingam, L. (2023, September 18). Sleep health and lifestyle dataset [Data set]. Kaggle. https://www.kaggle.com/datasets/uom190346a/sleep-health-and-lifestyle-dataset

@@ -6,14 +6,17 @@ author: Molly Liao
 date: September 29, 2026
 format:
   html:
-    code-fold: true
-    code-tools: true
+    code-fold: false
+    code-tools: false
     source: true
     code-overflow: wrap
 execute: 
   warning: false
   message: false
 ---
+It might surprise some, but I don't have a music app subscription, I have difficulty memorizing the name of the song, the album, the singer, or the lyrics. So I am interested to know what the most popular genre people listen to is.
+
+
 **Data Source:** 
 Data Science Learning Community. (2020). *Tidy Tuesday: 2020-01-21*. TidyTuesday. [GitHub](https://github.com/rfordatascience/tidytuesday/tree/main/data/2020/2020-01-21)
 
@@ -21,17 +24,25 @@ Data Science Learning Community. (2020). *Tidy Tuesday: 2020-01-21*. TidyTuesday
 **Original data source / spotifyr:**
 Thompson, C., Parry, J., Phipps, D., & Wolff, T. (2020). *spotifyr: R wrapper for the Spotify Web API.*  [spotifyr](https://www.rcharlie.com/spotifyr/)
 
-The boxplot shows the popularity rating of different genre on Spotify. Pop music followed by latin music have popularities just over 50, while EDM has the lowest popularity. 
+
 
 ```{r}
 library(tidyverse)
 library(ggplot2)
 spotify_songs <- readr::read_csv('https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2020/2020-01-21/spotify_songs.csv')
-view(spotify_songs)
 ```
 
-
+Take a look of the dataset. There are 23 variables, but we only need the playlist genre and popularity, so I selected the two columns we need, which is shown in the bottom tibble.
 ```{r}
+head(spotify_songs)
+spotify_songs <- 
+  spotify_songs |> select(playlist_genre, track_popularity)
+head(spotify_songs)
+```
+
+In this data, I simply selected the playlist genre, plot the popularity on y-axis, and order the boxplot based on the median popularity from lowest to highest. 
+```{r}
+#| fig-alt: "A box plot showing the popularity rating of different playlist genre on Spotify. Genre on the x-axis ranked from lowest popularity to highest are: EDM, R&B, Rock, Rap, Latin, and Pop"
 ggplot(
   spotify_songs, 
   aes(
@@ -43,3 +54,4 @@ ggplot(
     title = "Popularity by playlist genre")
 ```
 
+The boxplot shows the popularity rating of different genre on Spotify. Pop music followed by latin music have popularities just over 50, while EDM has the lowest popularity just below 37%. 
