@@ -54,8 +54,6 @@ LIMIT 0, 3;
 ```
 
 
-
-
 I used SQL to divide the day into six 4-hour periods and count the stops with and without a search in each one.  
 
 - Early Morning: 4 AM - 8 AM
@@ -92,10 +90,10 @@ WHERE (date BETWEEN '2014-01-01' and '2014-12-31') AND time IS NOT NULL AND sear
 GROUP BY city, time_period, search_status;
 ```
 
-With the data above, I releveled the time period, so it can be organize based on time, not alphabatic order; then, created the stacked bar chart
+The purpose of showing the number of traffic stops is to give readers a better understanding of the overall volume of stops in each city, which may reflect differences in population size, local policies, or policing practices. With the data above, I releveled the time period variable so that the categories would appear in chronological order rather than alphabetical order. I then created a bar chart showing the number of traffic stops across the three cities.  
 
 ```{r}
-
+#| fig-alt: "Bar chart of the count of stops across six time periods in three cities. San Diego has the highest number traffic stops of all; San Jose has the lowest count."
 
 #relevel the time periods so it can be organize based on time, not alphabatic order
 time_levels <- c("Early Morning", "Morning", "Afternoon", "Evening", "Night", "Late Night")
@@ -117,9 +115,14 @@ ggplot(stops_by_time, aes(x = time_period, y = num_stops)) +
 
 This first chart shows the number of stops in each 4-hour period in 2014. San Diego has the most stops in every period and San Jose has the fewest. San Diego's stops peak in the morning, at about 36,000, while San Francisco and San Jose peak at night. Early morning has the least stops in all three cities.
 
+
 **Search Rate By Time**
+
+To account for the differences in the number of traffic stops across cities, I plotted the search rate within each time period for all three cities. By looking at the proportion of stops that resulted in a search rather than the raw number of searches, we can make a more meaningful comparison across cities, regardless of their different numbers of traffic stops.
+
 ```{r}
 #| fig-alt: "Stacked bar chart of the percent of traffic stops with and without a search across six time periods in three cities. Late night has the highest search rate in every city, and San Jose's rates are much higher than the other two."
+
 ggplot(stops_by_time, aes(x = time_period, y = num_stops, fill = search_status)) +
   geom_col(position = "fill") +
   facet_wrap(~ city) +
@@ -131,6 +134,11 @@ ggplot(stops_by_time, aes(x = time_period, y = num_stops, fill = search_status))
 ```
 
 The second chart shows the share of stops that led to a search in each period. San Jose's search rates, about 20% to 40%, are much higher than those in San Diego and San Francisco, which stay below 10%. In all three cities, late night has the highest search rate. Rates are generally higher from evening through late night than earlier in the day.
+
+
+**Search Rate by Race**
+
+For the racial difference resulted in search, I first calculated the search rate then again plotted the search rate within each race for all three cities. 
 
 ```{sql}
 --| connection: con_traffic
@@ -166,12 +174,15 @@ ggplot(stops_by_race, aes(x = race, y = num_stops, fill = search_status)) +
 
 This chart compares search rates by driver race. Black drivers were searched at about 10% of stops in San Diego and 15% in San Francisco, compared with about 3% and 2% for white drivers. In San Jose, Hispanic and Black drivers had the highest rates, about 39% and 38%, compared with 30% for white drivers. Excluding "Other" race, Asian/ Pacific Islanders have the lowest rate in all three cities. This may suggest underlying racial bias, but further analysis is needed, such as the composition of populationthe, reasons for stops and search are more prominant in certain race.
 
-**Making the reasons for stops comparable across cities using regular expression in SQL**
+
+**Reasons for stops across cities using regular expression in SQL**
 
 To further understand the reason of stops across three cities, I looked into the datasets and found the `reason_for_stop` column does exists in all three cities, but each police department labels stops differently. For example, San Diego uses "Moving Violation" and "Equipment Violation," San Jose uses "Vehicle Code Violation" and "Consensual," and San Francisco uses "Mechanical or Non-Moving Violation (V.C.)" and "MPC Violation." as shown in the tables below: 
 
 ```{sql}
 --| connection: con_traffic
+--| label: tbl-reasons-sd
+--| tbl-cap: "Reasons for traffic stops in San Diego, by number of stops"
 SELECT reason_for_stop, COUNT(*) AS n
 FROM ca_san_diego_2020_04_01
 GROUP BY reason_for_stop
@@ -180,6 +191,8 @@ ORDER BY n DESC;
 
 ```{sql}
 --| connection: con_traffic
+--| label: tbl-reasons-sj
+--| tbl-cap: "Reasons for traffic stops in San Jose, by number of stops"
 SELECT reason_for_stop, COUNT(*) AS n
 FROM ca_san_jose_2020_04_01
 GROUP BY reason_for_stop
@@ -188,13 +201,82 @@ ORDER BY n DESC;
 
 ```{sql}
 --| connection: con_traffic
+--| label: tbl-reasons-sf
+--| tbl-cap: "Reasons for traffic stops in San Francisco, by number of stops"
 SELECT reason_for_stop, COUNT(*) AS n
 FROM ca_san_francisco_2020_04_01
 GROUP BY reason_for_stop
 ORDER BY n DESC;
 ```
 
-In general, I used SQL to combine 2014 traffic stop records from three California cities and count searches by time period and driver race. Search rates were highest late at night, and Black and Hispanic drivers were searched more often than white drivers in all three cities. These differences do not by themselves prove discrimination, since I did not account for why drivers were stopped or searched. Differences between cities could also reflect different policing or recording practices. With the similar trend seen between San Francisco and San Diego, I wonder if their policing policy are similar. 
+The values also have other problems:
+
+- Some stops list two reasons in one string, separated by a pipe, such as Consensual|Vehicle Code Violation in San Jose.
+- Missing values are stored as the text NA, not as a real SQL NULL, so IS NOT NULL does not remove them.
+
+To compare search rates by reason, I first need a shared set of categories. I use SQL's `REGEXP`, which returns true when a pattern appears anywhere in the text, to map each city's labels onto the same groups.
+
+```{sql}
+--| connection: con_traffic
+--| output.var: "search_by_reason"
+
+SELECT
+    city,
+    CASE
+        WHEN reason_for_stop REGEXP '[|]' THEN 'Multiple reasons'
+        WHEN reason_for_stop REGEXP '^NA$' THEN 'Not recorded'
+        WHEN reason_for_stop REGEXP 'Moving|Equipment|Vehicle Code|Mechanical' THEN 'Traffic/Vehicle violation'
+        WHEN reason_for_stop REGEXP 'Muni|Penal|MPC' THEN 'Local/ Criminal  violation'
+        WHEN reason_for_stop REGEXP 'Radio Call|Personal|Suspect Info|BOL|APB' THEN 'Tip/ Dispatch/ Officer knowledge'
+        WHEN reason_for_stop REGEXP 'Consensual|No Cause' THEN 'Consensual/ No cause listed'
+        WHEN reason_for_stop REGEXP 'Collision|DUI|Assistance' THEN 'Collision/ DUI check/ Assistance'
+        ELSE 'Other'
+    END AS reason_group,
+    CASE WHEN search_conducted = 1 THEN 'Searched' ELSE 'Not searched' END AS search_status,
+    COUNT(*) AS num_stops
+FROM (
+    SELECT 'San Diego' AS city, date, reason_for_stop, search_conducted FROM ca_san_diego_2020_04_01
+    UNION ALL
+    SELECT 'San Jose' AS city, date, reason_for_stop, search_conducted FROM ca_san_jose_2020_04_01
+    UNION ALL
+    SELECT 'San Francisco' AS city, date, reason_for_stop, search_conducted FROM ca_san_francisco_2020_04_01
+) AS all_stops
+WHERE date BETWEEN '2014-01-01' AND '2014-12-31'
+  AND reason_for_stop IS NOT NULL
+  AND search_conducted IS NOT NULL
+GROUP BY city, reason_group, search_status;
+```
+
+How the patterns work (a note to myself and readers):
+
+- [|] matches a literal pipe inside the square brackets; otherwise | means "or", for instance: Moving|Equipment|Vehicle Code|Mechanical. 
+
+- ^NA$ matches text that is exactly NA. ^ marks the start and $ marks the end, so longer text that contains "NA" does not match.
+
+- SQL uses the first pattern that matches, so the order of the lines matters.
+
+
+```{r}
+#| fig-alt: "Stacked bar chart showing, for each grouped reason for a traffic stop in 2014, the percent of stops that ended in a search versus no search, in three cities."
+
+ggplot(search_by_reason, aes(x = reason_group, y = num_stops, fill = search_status)) +
+  geom_col(position = "fill") +
+  facet_wrap(~ city) +
+  scale_y_continuous(labels = scales::percent) +
+  labs(
+    title = "Percentage of traffic stops with a search, by grouped reason for stop",
+    x = "Reason for stop (grouped with regular expressions)",
+    y = "Percent of stops",
+    fill = "Search status"
+  ) +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+
+The last chart groups stops by the reason given for the stop. In every city, stops for ordinary traffic or vehicle code violations have some of the lowest search rates, at about 5% in San Diego and in San Francisco, and about 30% in San Jose. Stops based on a tip, dispatch, or officer knowledge are searched far more often: just above 25% of the time in San Diego, about 50% in San Francisco, and just above 50% in San Jose. In San Jose, a few other categories, such as consensual stops, are searched at similar rates. San Jose again has the highest search rates across the board. Even for ordinary traffic violations, about 30% of stops end in a search, and its other categories fall between roughly 45% and 55%. So San Jose's high overall search rate is not explained only by why drivers were stopped.
+
+
+In general, I used SQL to combine 2014 traffic stop records from three California cities and count searches by time period, driver race, and reason for the stop. Search rates were highest late at night, and Black and Hispanic drivers were searched more often than white drivers in all three cities. Stops that began with a tip or officer knowledge were searched more often than ordinary traffic stops. These differences do not by themselves prove discrimination. I grouped the reasons for stops, but I did not account for why drivers were searched, who was on the road, or how the cities' police departments label their stops, which differs across the three. Differences between cities could also reflect different policing or recording practices. San Francisco and San Diego show similar patterns, so I wonder whether their policing policies are similar, but this analysis is insufficient to tell.
 
 
 

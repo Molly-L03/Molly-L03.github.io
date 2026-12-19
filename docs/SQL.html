@@ -594,7 +594,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a><span class="kw">GROUP</span> <span class="kw">BY</span> city, time_period, search_status;</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
-<p>With the data above, I releveled the time period, so it can be organize based on time, not alphabatic order; then, created the stacked bar chart</p>
+<p>The purpose of showing the number of traffic stops is to give readers a better understanding of the overall volume of stops in each city, which may reflect differences in population size, local policies, or policing practices. With the data above, I releveled the time period variable so that the categories would appear in chronological order rather than alphabetical order. I then created a bar chart showing the number of traffic stops across the three cities.</p>
 <div class="cell">
 <details class="code-fold">
 <summary>Code</summary>
@@ -618,13 +618,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="cell-output-display">
 <div>
 <figure class="figure">
-<p><img src="SQL_files/figure-html/unnamed-chunk-5-1.png" class="img-fluid figure-img" width="672"></p>
+<p><img src="SQL_files/figure-html/unnamed-chunk-5-1.png" class="img-fluid figure-img" alt="Bar chart of the count of stops across six time periods in three cities. San Diego has the highest number traffic stops of all; San Jose has the lowest count." width="672"></p>
 </figure>
 </div>
 </div>
 </div>
 <p>This first chart shows the number of stops in each 4-hour period in 2014. San Diego has the most stops in every period and San Jose has the fewest. San Diego’s stops peak in the morning, at about 36,000, while San Francisco and San Jose peak at night. Early morning has the least stops in all three cities.</p>
 <p><strong>Search Rate By Time</strong></p>
+<p>To account for the differences in the number of traffic stops across cities, I plotted the search rate within each time period for all three cities. By looking at the proportion of stops that resulted in a search rather than the raw number of searches, we can make a more meaningful comparison across cities, regardless of their different numbers of traffic stops.</p>
 <div class="cell">
 <details class="code-fold">
 <summary>Code</summary>
@@ -646,6 +647,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 <p>The second chart shows the share of stops that led to a search in each period. San Jose’s search rates, about 20% to 40%, are much higher than those in San Diego and San Francisco, which stay below 10%. In all three cities, late night has the highest search rate. Rates are generally higher from evening through late night than earlier in the day.</p>
+<p><strong>Search Rate by Race</strong></p>
+<p>For the racial difference resulted in search, I first calculated the search rate then again plotted the search rate within each race for all three cities.</p>
 <div class="cell" data-output.var="stops_by_race">
 <details class="code-fold">
 <summary>Code</summary>
@@ -685,7 +688,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 <p>This chart compares search rates by driver race. Black drivers were searched at about 10% of stops in San Diego and 15% in San Francisco, compared with about 3% and 2% for white drivers. In San Jose, Hispanic and Black drivers had the highest rates, about 39% and 38%, compared with 30% for white drivers. Excluding “Other” race, Asian/ Pacific Islanders have the lowest rate in all three cities. This may suggest underlying racial bias, but further analysis is needed, such as the composition of populationthe, reasons for stops and search are more prominant in certain race.</p>
-<p><strong>Making the reasons for stops comparable across cities using regular expression in SQL</strong></p>
+<p><strong>Reasons for stops across cities using regular expression in SQL</strong></p>
 <p>To further understand the reason of stops across three cities, I looked into the datasets and found the <code>reason_for_stop</code> column does exists in all three cities, but each police department labels stops differently. For example, San Diego uses “Moving Violation” and “Equipment Violation,” San Jose uses “Vehicle Code Violation” and “Consensual,” and San Francisco uses “Mechanical or Non-Moving Violation (V.C.)” and “MPC Violation.” as shown in the tables below:</p>
 <div class="cell">
 <details class="code-fold">
@@ -695,8 +698,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="kw">GROUP</span> <span class="kw">BY</span> reason_for_stop</span>
 <span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="kw">ORDER</span> <span class="kw">BY</span> n <span class="kw">DESC</span>;</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
+<div id="tbl-reasons-sd" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-reasons-sd-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;1: Reasons for traffic stops in San Diego, by number of stops
+</figcaption>
+<div aria-describedby="tbl-reasons-sd-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
-<table class="caption-top table table-sm table-striped small">
+<table class="cell caption-top table table-sm table-striped small">
 <caption>Displaying records 1 - 10</caption>
 <thead>
 <tr class="header">
@@ -749,6 +758,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </table>
 </div>
 </div>
+</figure>
+</div>
+</div>
 <div class="cell">
 <details class="code-fold">
 <summary>Code</summary>
@@ -757,8 +769,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="kw">GROUP</span> <span class="kw">BY</span> reason_for_stop</span>
 <span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="kw">ORDER</span> <span class="kw">BY</span> n <span class="kw">DESC</span>;</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
+<div id="tbl-reasons-sj" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-reasons-sj-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;2: Reasons for traffic stops in San Jose, by number of stops
+</figcaption>
+<div aria-describedby="tbl-reasons-sj-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
-<table class="caption-top table table-sm table-striped small">
+<table class="cell caption-top table table-sm table-striped small">
 <caption>Displaying records 1 - 10</caption>
 <thead>
 <tr class="header">
@@ -811,6 +829,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </table>
 </div>
 </div>
+</figure>
+</div>
+</div>
 <div class="cell">
 <details class="code-fold">
 <summary>Code</summary>
@@ -819,8 +840,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="kw">GROUP</span> <span class="kw">BY</span> reason_for_stop</span>
 <span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="kw">ORDER</span> <span class="kw">BY</span> n <span class="kw">DESC</span>;</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
+<div id="tbl-reasons-sf" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-reasons-sf-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;3: Reasons for traffic stops in San Francisco, by number of stops
+</figcaption>
+<div aria-describedby="tbl-reasons-sf-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
-<table class="caption-top table table-sm table-striped small">
+<table class="cell caption-top table table-sm table-striped small">
 <caption>Displaying records 1 - 10</caption>
 <colgroup>
 <col style="width: 90%">
@@ -877,7 +904,76 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </table>
 </div>
 </div>
-<p>In general, I used SQL to combine 2014 traffic stop records from three California cities and count searches by time period and driver race. Search rates were highest late at night, and Black and Hispanic drivers were searched more often than white drivers in all three cities. These differences do not by themselves prove discrimination, since I did not account for why drivers were stopped or searched. Differences between cities could also reflect different policing or recording practices. With the similar trend seen between San Francisco and San Diego, I wonder if their policing policy are similar.</p>
+</figure>
+</div>
+</div>
+<p>The values also have other problems:</p>
+<ul>
+<li>Some stops list two reasons in one string, separated by a pipe, such as Consensual|Vehicle Code Violation in San Jose.</li>
+<li>Missing values are stored as the text NA, not as a real SQL NULL, so IS NOT NULL does not remove them.</li>
+</ul>
+<p>To compare search rates by reason, I first need a shared set of categories. I use SQL’s <code>REGEXP</code>, which returns true when a pattern appears anywhere in the text, to map each city’s labels onto the same groups.</p>
+<div class="cell" data-output.var="search_by_reason">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>    city,</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">CASE</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>        <span class="cf">WHEN</span> reason_for_stop REGEXP <span class="st">'[|]'</span> <span class="cf">THEN</span> <span class="st">'Multiple reasons'</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>        <span class="cf">WHEN</span> reason_for_stop REGEXP <span class="st">'^NA$'</span> <span class="cf">THEN</span> <span class="st">'Not recorded'</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>        <span class="cf">WHEN</span> reason_for_stop REGEXP <span class="st">'Moving|Equipment|Vehicle Code|Mechanical'</span> <span class="cf">THEN</span> <span class="st">'Traffic/Vehicle violation'</span></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>        <span class="cf">WHEN</span> reason_for_stop REGEXP <span class="st">'Muni|Penal|MPC'</span> <span class="cf">THEN</span> <span class="st">'Local/ Criminal  violation'</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>        <span class="cf">WHEN</span> reason_for_stop REGEXP <span class="st">'Radio Call|Personal|Suspect Info|BOL|APB'</span> <span class="cf">THEN</span> <span class="st">'Tip/ Dispatch/ Officer knowledge'</span></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>        <span class="cf">WHEN</span> reason_for_stop REGEXP <span class="st">'Consensual|No Cause'</span> <span class="cf">THEN</span> <span class="st">'Consensual/ No cause listed'</span></span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>        <span class="cf">WHEN</span> reason_for_stop REGEXP <span class="st">'Collision|DUI|Assistance'</span> <span class="cf">THEN</span> <span class="st">'Collision/ DUI check/ Assistance'</span></span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>        <span class="cf">ELSE</span> <span class="st">'Other'</span></span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">END</span> <span class="kw">AS</span> reason_group,</span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">CASE</span> <span class="cf">WHEN</span> search_conducted <span class="op">=</span> <span class="dv">1</span> <span class="cf">THEN</span> <span class="st">'Searched'</span> <span class="cf">ELSE</span> <span class="st">'Not searched'</span> <span class="cf">END</span> <span class="kw">AS</span> search_status,</span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>    <span class="fu">COUNT</span>(<span class="op">*</span>) <span class="kw">AS</span> num_stops</span>
+<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> (</span>
+<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a>    <span class="kw">SELECT</span> <span class="st">'San Diego'</span> <span class="kw">AS</span> city, <span class="dt">date</span>, reason_for_stop, search_conducted <span class="kw">FROM</span> ca_san_diego_2020_04_01</span>
+<span id="cb12-17"><a href="#cb12-17" aria-hidden="true" tabindex="-1"></a>    <span class="kw">UNION</span> <span class="kw">ALL</span></span>
+<span id="cb12-18"><a href="#cb12-18" aria-hidden="true" tabindex="-1"></a>    <span class="kw">SELECT</span> <span class="st">'San Jose'</span> <span class="kw">AS</span> city, <span class="dt">date</span>, reason_for_stop, search_conducted <span class="kw">FROM</span> ca_san_jose_2020_04_01</span>
+<span id="cb12-19"><a href="#cb12-19" aria-hidden="true" tabindex="-1"></a>    <span class="kw">UNION</span> <span class="kw">ALL</span></span>
+<span id="cb12-20"><a href="#cb12-20" aria-hidden="true" tabindex="-1"></a>    <span class="kw">SELECT</span> <span class="st">'San Francisco'</span> <span class="kw">AS</span> city, <span class="dt">date</span>, reason_for_stop, search_conducted <span class="kw">FROM</span> ca_san_francisco_2020_04_01</span>
+<span id="cb12-21"><a href="#cb12-21" aria-hidden="true" tabindex="-1"></a>) <span class="kw">AS</span> all_stops</span>
+<span id="cb12-22"><a href="#cb12-22" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span> <span class="dt">date</span> <span class="kw">BETWEEN</span> <span class="st">'2014-01-01'</span> <span class="kw">AND</span> <span class="st">'2014-12-31'</span></span>
+<span id="cb12-23"><a href="#cb12-23" aria-hidden="true" tabindex="-1"></a>  <span class="kw">AND</span> reason_for_stop <span class="kw">IS</span> <span class="kw">NOT</span> <span class="kw">NULL</span></span>
+<span id="cb12-24"><a href="#cb12-24" aria-hidden="true" tabindex="-1"></a>  <span class="kw">AND</span> search_conducted <span class="kw">IS</span> <span class="kw">NOT</span> <span class="kw">NULL</span></span>
+<span id="cb12-25"><a href="#cb12-25" aria-hidden="true" tabindex="-1"></a><span class="kw">GROUP</span> <span class="kw">BY</span> city, reason_group, search_status;</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+<p>How the patterns work (a note to myself and readers):</p>
+<ul>
+<li><p>[|] matches a literal pipe inside the square brackets; otherwise | means “or”, for instance: Moving|Equipment|Vehicle Code|Mechanical.</p></li>
+<li><p>^NA$ matches text that is exactly NA. ^ marks the start and $ marks the end, so longer text that contains “NA” does not match.</p></li>
+<li><p>SQL uses the first pattern that matches, so the order of the lines matters.</p></li>
+</ul>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(search_by_reason, <span class="fu">aes</span>(<span class="at">x =</span> reason_group, <span class="at">y =</span> num_stops, <span class="at">fill =</span> search_status)) <span class="sc">+</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_col</span>(<span class="at">position =</span> <span class="st">"fill"</span>) <span class="sc">+</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span> city) <span class="sc">+</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_continuous</span>(<span class="at">labels =</span> scales<span class="sc">::</span>percent) <span class="sc">+</span></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">title =</span> <span class="st">"Percentage of traffic stops with a search, by grouped reason for stop"</span>,</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">x =</span> <span class="st">"Reason for stop (grouped with regular expressions)"</span>,</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">y =</span> <span class="st">"Percent of stops"</span>,</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">fill =</span> <span class="st">"Search status"</span></span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">axis.text.x =</span> <span class="fu">element_text</span>(<span class="at">angle =</span> <span class="dv">45</span>, <span class="at">hjust =</span> <span class="dv">1</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="SQL_files/figure-html/unnamed-chunk-10-1.png" class="img-fluid figure-img" alt="Stacked bar chart showing, for each grouped reason for a traffic stop in 2014, the percent of stops that ended in a search versus no search, in three cities." width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The last chart groups stops by the reason given for the stop. In every city, stops for ordinary traffic or vehicle code violations have some of the lowest search rates, at about 5% in San Diego and in San Francisco, and about 30% in San Jose. Stops based on a tip, dispatch, or officer knowledge are searched far more often: just above 25% of the time in San Diego, about 50% in San Francisco, and just above 50% in San Jose. In San Jose, a few other categories, such as consensual stops, are searched at similar rates. San Jose again has the highest search rates across the board. Even for ordinary traffic violations, about 30% of stops end in a search, and its other categories fall between roughly 45% and 55%. So San Jose’s high overall search rate is not explained only by why drivers were stopped.</p>
+<p>In general, I used SQL to combine 2014 traffic stop records from three California cities and count searches by time period, driver race, and reason for the stop. Search rates were highest late at night, and Black and Hispanic drivers were searched more often than white drivers in all three cities. Stops that began with a tip or officer knowledge were searched more often than ordinary traffic stops. These differences do not by themselves prove discrimination. I grouped the reasons for stops, but I did not account for why drivers were searched, who was on the road, or how the cities’ police departments label their stops, which differs across the three. Differences between cities could also reflect different policing or recording practices. San Francisco and San Diego show similar patterns, so I wonder whether their policing policies are similar, but this analysis is insufficient to tell.</p>
 <p>Reference:</p>
 <p>Pierson, E., Simoiu, C., Overgoor, J., et al.&nbsp;(2020). A large-scale analysis of racial disparities in police stops across the United States. Nature Human Behaviour, 4, 736–745. https://doi.org/10.1038/s41562-020-0858-1</p>
 <p>Stanford Open Policing Project. (2020). Standardized traffic stop data: San Diego, San Francisco, and San Jose, California [Data set]. Stanford Computational Policy Lab. https://openpolicing.stanford.edu/data/ (December 18, 2026)</p>
