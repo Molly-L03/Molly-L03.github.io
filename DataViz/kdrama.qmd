@@ -87,6 +87,8 @@ ggplot(kdrama, aes(x = fct_infreq(genre_group)))+
 
 The bar graph above shows the count of each genre (group). Out of the 23 main genres, only "Romance", "Fantacy", and "Drama" were not grouped. While there are many different genres in kdrama, "Romance" remains the main theme across 270 dramas.
    
+
+
 ```{r}
 #creating new dataframe for actors
 actor_data <- kdrama |>
@@ -107,6 +109,10 @@ actor_summary <- actor_data |>
     .group = "drop") #count the average rating among their dramas 
 
 head(actor_summary)
+```
+
+```{r}
+#| fig-alt: "A scatter point graph showing the 15 actors/ actresses with the highest rating k-dramas. X-axis shows the average rating of k-drama, ranging between 8.2 and 8.5; Y-axis rank 15 actors name from highest average k-drama rating to the lowest."
 
 #scatterplot showing the top 15 actors with the highest average rating dramas
 actor_summary |>
@@ -129,5 +135,3 @@ actor_summary |>
 ```
 
 The graph above illustrates the top 15 actors who appeared in at least 3 dramas that has the highest average rating (not their personal performance but their acting could be the reason for the high rating). Dramas that Kim Tae-Ri took part in have the highest average rating of all; as someone who is a huge fan of her acting, I am more than happy to observe this result. 
-
-I am interested in doing more analysis with this dataset. Stay tuned for more update.   
